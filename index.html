@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Slate — release tracker</title>
+<meta name="description" content="Slate is a small release tracker for a film and music studio: every release, its status, deliverables and date in one place." />
+<meta name="theme-color" content="#08090B" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2308090B'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%23FFC900'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#/" aria-label="Slate, release tracker">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Slate</span>
+    </a>
+
+    <div class="viewswitch" role="tablist" aria-label="View">
+      <button class="viewswitch-btn is-on" id="tabList" role="tab" aria-selected="true" aria-controls="listView" data-view="list">List</button>
+      <button class="viewswitch-btn" id="tabSchedule" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule">Schedule</button>
+    </div>
+
+    <div class="topbar-tools">
+      <button class="searchbtn" id="searchBtn" type="button" aria-label="Search releases and actions">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.2"/><path d="M13 13l4 4"/></svg>
+        <span class="searchbtn-label">Search</span>
+        <kbd id="kbdHint">⌘K</kbd>
+      </button>
+      <button class="btn btn-primary" id="newBtn" type="button">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+        <span>New release</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="intro">
+    <p class="eyebrow">Release tracker</p>
+    <h1>Everything the studio is putting out, and where it stands.</h1>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </section>
+
+  <section class="controls" aria-label="Filters">
+    <div class="segmented" id="typeFilter" role="group" aria-label="Type">
+      <button class="seg is-on" data-type="all" type="button">All</button>
+      <button class="seg" data-type="music" type="button">Music</button>
+      <button class="seg" data-type="film" type="button">Film</button>
+    </div>
+
+    <div class="chips" id="statusFilter" role="group" aria-label="Status">
+      <button class="chip is-on" data-status="all" type="button">All statuses</button>
+    </div>
+
+    <div class="controls-right">
+      <label class="field searchfield">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.2"/><path d="M13 13l4 4"/></svg>
+        <input id="searchInput" type="search" placeholder="Filter by title, credit or note" autocomplete="off" aria-label="Filter releases" />
+      </label>
+      <label class="field selectfield">
+        <span class="sr">Sort</span>
+        <select id="sortSelect" aria-label="Sort releases">
+          <option value="soonest">Soonest first</option>
+          <option value="latest">Latest first</option>
+          <option value="az">A–Z</option>
+        </select>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>
+      </label>
+    </div>
+  </section>
+
+  <section class="listwrap">
+    <div class="list-head" aria-hidden="true">
+      <span>#</span><span></span><span>Release</span><span>Type</span><span>Status</span><span>Date</span><span></span>
+    </div>
+    <ul class="list" id="listView" role="tabpanel" aria-labelledby="tabList"></ul>
+    <div class="schedule" id="scheduleView" role="tabpanel" aria-labelledby="tabSchedule" hidden></div>
+
+    <div class="empty" id="emptyState" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="12"/><path d="M30 30l10 10"/></svg>
+      <h2>Nothing matches those filters.</h2>
+      <p>Try a different status, type or search.</p>
+      <button class="btn btn-ghost" id="clearFilters" type="button">Clear filters</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Sample studio data. Edits stay in this browser — nothing is sent anywhere.</p>
+    <p class="keys"><kbd>⌘K</kbd> jump · <kbd>/</kbd> search · <kbd>n</kbd> new · <kbd>↑↓</kbd> move</p>
+    <button class="linkbtn" id="resetBtn" type="button">Reset sample data</button>
+  </footer>
+</main>
+
+<!-- Detail drawer -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+  <div class="drawer-in" id="drawerBody"></div>
+</aside>
+
+<!-- New release modal -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+  <form class="modal-card" id="newForm" novalidate>
+    <div class="modal-head">
+      <h2 id="modalTitle">New release</h2>
+      <button class="iconbtn" type="button" id="modalClose" aria-label="Close">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+      </button>
+    </div>
+
+    <label class="fl">
+      <span>Title</span>
+      <input id="fTitle" name="title" type="text" required maxlength="80" placeholder="e.g. Monsoon Static" autocomplete="off" />
+    </label>
+
+    <div class="fl">
+      <span>Type</span>
+      <div class="segmented" id="fType" role="group" aria-label="Release type">
+        <button class="seg is-on" type="button" data-type="music">Music</button>
+        <button class="seg" type="button" data-type="film">Film</button>
+      </div>
+    </div>
+
+    <label class="fl">
+      <span>Format</span>
+      <input id="fFormat" name="format" type="text" maxlength="40" placeholder="Single, EP, short film, music video…" autocomplete="off" />
+    </label>
+
+    <div class="fl-row">
+      <label class="fl">
+        <span>Release date</span>
+        <input id="fDate" name="date" type="date" required />
+      </label>
+      <label class="fl">
+        <span>Status</span>
+        <select id="fStatus" name="status"></select>
+      </label>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" id="modalCancel">Cancel</button>
+      <button class="btn btn-primary" type="submit">Add release</button>
+    </div>
+  </form>
+</div>
+
+<!-- Command palette -->
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-labelledby="paletteLabel" hidden>
+  <div class="palette-card">
+    <label class="palette-input">
+      <span class="sr" id="paletteLabel">Search releases and actions</span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.2"/><path d="M13 13l4 4"/></svg>
+      <input id="paletteInput" type="text" placeholder="Jump to a release, or type an action" autocomplete="off" />
+      <kbd>esc</kbd>
+    </label>
+    <ul class="palette-list" id="paletteList" role="listbox" aria-label="Results"></ul>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
