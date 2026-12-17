@@ -253,7 +253,10 @@
     });
     list.sort(function (a, b) {
       if (state.sort === 'az') return a.title.localeCompare(b.title);
-      var da = (parseDate(a.date) || 0), db = (parseDate(b.date) || 0);
+      var da = parseDate(a.date), db = parseDate(b.date);
+      if (!da && !db) return 0;
+      if (!da) return 1;
+      if (!db) return -1;
       if (state.sort === 'latest') return db - da;
       return da - db;
     });
@@ -265,8 +268,13 @@
     var all = state.releases;
     var pipeline = all.filter(function (r) { return ['idea', 'production', 'post'].indexOf(r.status) > -1; }).length;
     var scheduled = all.filter(function (r) { return r.status === 'scheduled'; }).length;
-    var cutoff = new Date(today().getTime() - 90 * 86400000);
-    var out = all.filter(function (r) { return r.status === 'released' && parseDate(r.date) >= cutoff; }).length;
+    var now = today();
+    var qStart = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
+    var qEnd = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3 + 3, 1);
+    var out = all.filter(function (r) {
+      var d = parseDate(r.date);
+      return r.status === 'released' && d && d >= qStart && d < qEnd;
+    }).length;
     var next = all.filter(function (r) {
       var d = parseDate(r.date);
       return d && d >= today() && r.status !== 'released';
@@ -682,15 +690,15 @@
     state.q = '';
     $('#searchInput').value = '';
     $all('#typeFilter .seg').forEach(function (b) { b.classList.toggle('is-on', b.dataset.type === 'all'); });
-    $all('#statusFilter .chip').forEach(function (b) { b.classList.toggle('is-on', b.dataset.status === 'all'); });
+    $all('#statusFilter .chip').forEach(function (b) { b.classList.toggle('is-on', b.dataset.status === 'all'); b.setAttribute('aria-pressed', b.dataset.status === 'all' ? 'true' : 'false'); });
     render();
   }
 
   /* ---------- wiring ---------- */
   function buildStatusChips() {
     var wrap = $('#statusFilter');
-    wrap.innerHTML = '<button class="chip is-on" data-status="all" type="button">All statuses</button>' +
-      STATUSES.map(function (s) { return '<button class="chip" data-status="' + s.id + '" type="button">' + s.label + '</button>'; }).join('');
+    wrap.innerHTML = '<button class="chip is-on" data-status="all" type="button" aria-pressed="true">All statuses</button>' +
+      STATUSES.map(function (s) { return '<button class="chip" data-status="' + s.id + '" type="button" aria-pressed="false">' + s.label + '</button>'; }).join('');
   }
 
   function moveCursor(delta) {
@@ -710,7 +718,7 @@
       var b = e.target.closest('.seg');
       if (!b) return;
       state.type = b.dataset.type;
-      $all('#typeFilter .seg').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+      $all('#typeFilter .seg').forEach(function (x) { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       render();
     });
 
@@ -718,7 +726,7 @@
       var b = e.target.closest('.chip');
       if (!b) return;
       state.status = b.dataset.status;
-      $all('#statusFilter .chip').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+      $all('#statusFilter .chip').forEach(function (x) { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       render();
     });
 
